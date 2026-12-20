@@ -1,6 +1,6 @@
 # Project Status
 
-**As of:** 2026-11-18
+**As of:** 2026-11-18 (CI history and local checks reviewed 2026-12-20)
 
 ## Repository state
 
@@ -33,7 +33,7 @@
 | Remote branches | `main` plus merged topic branches; no branch is deleted |
 | Local backups | `refs/backup/feature-ai-attendance-security`, `refs/backup/feature-attendance-verification-stable`, `refs/backup/main-before-attendance-merge-2026-10-26`, `refs/backup/main-initial` |
 | Open stabilization backlog | [#11](https://github.com/Kartik-gharte/Attendance.Application/issues/11) and [#13](https://github.com/Kartik-gharte/Attendance.Application/issues/13) |
-| CI | Compile, test, and secret-scan jobs pass on every pull request; branch protection is not configured |
+| CI | [`main` at `d2afc9b`](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/44336657002) reported success after PR #47, but the secret scan covered zero commits. See the [local verification](#ci-failure-review). Branch protection is not configured. |
 | Test suite | 324 runtime tests exist under `tests/runtime/` |
 | Model assets | Provisioned on the development machine; MediaPipe Face Landmarker and InsightFace `buffalo_l` both load correctly |
 | Measured baseline | 2.3 s import, 165 MB resident without models, 1.0 s startup and 986 MB resident with them |
@@ -76,10 +76,17 @@
 | Syntax check | Verified | `python -m compileall -q app tests` passed. |
 | Lint/type checks | Not configured | No verified tool configuration exists. |
 | Observability | Partial | Structured, leveled, redacted logging with a configurable level and format. Metrics are exposed in the Prometheus text format with route labels that cannot contain personal data. No tracing and no alerting. |
-| CI | Implemented, verified | Compile, runtime tests, and gitleaks run on pull requests and `main`; both jobs passed on PRs through #46. Branch protection still requires owner action. |
+| CI | Implemented, revised scan verified locally | PRs and pushes to `main` run compilation, runtime tests and Gitleaks. The repository owner still needs to require both checks before merging. |
 | Privacy controls | Partial | Git ignores biometric, account, token, and attendance data. Retention, deletion, encrypted backup and restore, backup retention, a generated backup schedule, and an enrollment audit trail are implemented. Live biometric storage is unencrypted, and the consent reference points at a record kept outside the application. |
 | Deployment | Partial | Requirements, constraints, probes, a measured baseline, a backup schedule generator, and a runbook are documented. No container image, installed service unit, or reverse-proxy configuration. |
 | Project documentation | Implemented | Runtime, database, configuration, API, security, deployment, testing, roadmap, and status docs updated through PR #46 and the scheduling repair. |
+
+## CI failure review
+
+- On October 31, the [manual scripts PR](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/41234747415) and [its merge to main](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/41234846411) failed 15 runtime tests. [PR #24](https://github.com/Kartik-gharte/Attendance.Application/pull/24) corrected the service calls, fixtures and database expectations. [The next main run passed](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/41237304706).
+- On November 12, Gitleaks flagged the same two synthetic credentials in closed PR #28 at [`97744cc`](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/43161020037) and [`3074826`](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/43161413293). [PR #29](https://github.com/Kartik-gharte/Attendance.Application/pull/29) assembled the values at runtime and [passed CI](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/43163096600).
+- On November 18, the [secret scan on main](https://github.com/Kartik-gharte/Attendance.Application/actions/runs/44336657002/job/134915093895) excluded merges while following only first parents. That selection scanned zero commits. The [revised check](TESTING.md#ci) includes merge changes and fails on an empty scan.
+- On December 20, the revised scan reported 108 commits through `d2afc9b` locally with no findings. It caught both synthetic values on PR #28, passed on PR #29 without a file exclusion, and failed on an empty range. Compilation and all 324 runtime tests passed locally. A separate run without model assets passed 319 tests and skipped the five real-model tests. See [GitHub Actions](https://github.com/Kartik-gharte/Attendance.Application/actions/workflows/ci.yml) for hosted runs.
 
 ## What was actually verified
 
