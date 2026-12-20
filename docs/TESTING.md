@@ -58,8 +58,24 @@ The `pytest.ini` file configures `pytest` to only collect tests under `tests/run
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`:
 
-- **Compile and test**: installs pinned dependencies, runs `python -m compileall -q app tests`, and runs `python -m pytest tests/runtime -q`.
-- **Secret scan**: runs `gitleaks/gitleaks-action` with full Git history.
+- **Compile and test** installs pinned dependencies, runs `python -m compileall -q app tests`, and runs `python -m pytest tests/runtime -q`.
+- **Secret scan** verifies the Linux archive checksum and runs the Gitleaks 8.24.3 CLI with default rules. It scans the history reachable from the checked-out commit, including changes introduced by merges. Findings, scanner errors and empty scans fail the job.
+
+The CLI lets the workflow select [which commits to scan](https://github.com/gitleaks/gitleaks/blob/v8.24.3/README.md#git).
+The previous action could skip an entire merge push when it followed only
+first parents and excluded merges. To reproduce the new scan locally, use a
+full checkout and run the following command with Gitleaks installed.
+
+```bash
+gitleaks git --redact=100 --no-color --no-banner --log-opts="--diff-merges=first-parent HEAD" .
+```
+
+Check the reported commit count when upgrading Gitleaks. The workflow
+checks the summary text and fails if it cannot confirm a positive count.
+The scan covers committed changes only. Keep synthetic redaction inputs
+assembled at runtime so the logging tests need no exclusion. Scanning
+unrelated branches with `--all` can include the [superseded test literals
+from PR #28](PROJECT_STATUS.md#ci-failure-review).
 
 CI does not download model assets, open a camera, or run the manual scripts. A passing run proves only the checks listed above.
 
